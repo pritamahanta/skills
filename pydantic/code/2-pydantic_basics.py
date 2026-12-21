@@ -1,7 +1,7 @@
 from pydantic import BaseModel
 
 
-class employee(BaseModel):
+class Employee(BaseModel):
     name: str
     age: int
 
@@ -10,10 +10,10 @@ employee_info = {
     "age": "23"   
 }
 
-employee1 = employee(**employee_info)
+employee1 = Employee(**employee_info)
 
 
-def insert_employee_into_db(employee1: employee):
+def insert_employee_into_db(employee1: Employee):
 
     print(employee1.name)
     print(employee1.age) 
@@ -21,7 +21,7 @@ def insert_employee_into_db(employee1: employee):
 
 
 
-def update_employee_into_db(employee1: employee):
+def update_employee_into_db(employee1: Employee):
 
     print(employee1.name)
     print(employee1.age) 
