@@ -149,6 +149,8 @@ def delete_patient(patient_id: str):
     if patient_id not in data:
         raise HTTPException(status_code=404, detail="Patient not found")
 
+    # one way
+
     updated_data = {} 
 
     for key, value in data.items():
@@ -156,5 +158,9 @@ def delete_patient(patient_id: str):
         updated_data[key] = value
 
     save_data(updated_data)
+
+    # another way
+
+    # del data[patient_id]
 
     return JSONResponse(status_code=200, content="Patient delted succesfully")
