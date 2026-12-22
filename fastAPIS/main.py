@@ -1,18 +1,19 @@
 from fastapi import FastAPI, Path, HTTPException, Query
 import json
 from pydantic import BaseModel, computed_field
-from typing import Literal
+from typing import Literal, Optional
 from fastapi.responses import JSONResponse
 
 app = FastAPI() 
 
 
 class Patient(BaseModel):
+
     id : str
     name: str 
     city: str 
     age: int 
-    gender: Literal["Male", "Female", "Other"]
+    gender: Literal["male", "female", "other"]
     height: float
     weight: float 
 
@@ -33,7 +34,13 @@ class Patient(BaseModel):
             return "Overweight"
         else: return "Obese"
 
-
+class Patient_Update(BaseModel):
+    name: Optional[str] = None
+    city: Optional[str] = None
+    age: Optional[int] = None
+    gender: Optional[Literal["male", "female", "other"]] = None
+    height: Optional[float] = None
+    weight: Optional[float] = None
 
 def load_data():
     with open("patients.json", "r") as f:
@@ -61,7 +68,7 @@ def view():
 
 
 @app.get("/patient/{patient_id}")
-def view_patient(patient_id : str = Path(..., description="ID of the patient in the DB", example="P001")):
+def view_patient(patient_id : str = Path(..., description="ID of the patient in the DB", examples="P001")):
 
     data = load_data() 
 
@@ -100,9 +107,54 @@ def create_patient(patient: Patient):
         raise HTTPException(status_code=400, detail="Patient already exists")
 
     # new patient add to the DB 
-    data[patient.id] = patient.model_dump(exclude=["id"])
+    data[patient.id] = patient.model_dump(exclude={"id"})
 
     # save into the json file
     save_data(data)
 
     return JSONResponse(status_code=201, content="Patient created successfully")
+
+
+@app.put("/edit")
+def update_patient(patient_id : str, patient_update: Patient_Update):
+
+    data = load_data() 
+
+    if patient_id not in data:
+        raise HTTPException(status_code=404, detail="Patient not found")
+
+    existing_patient_info = data[patient_id]
+    updated_patient_info = patient_update.model_dump(exclude_unset=True)
+
+    for key, value in updated_patient_info.items():
+        existing_patient_info[key] = value 
+
+    existing_patient_info['id'] = patient_id 
+    patient_pydantic_obj = Patient(**existing_patient_info) 
+
+    updated_patient_data = patient_pydantic_obj.model_dump(exclude={'id'})
+
+    data[patient_id] = updated_patient_data    
+
+    save_data(data) 
+
+    return JSONResponse(status_code=200, content="Patient updated succesfully")
+
+
+@app.delete("/delete")
+def delete_patient(patient_id: str):
+
+    data = load_data()
+
+    if patient_id not in data:
+        raise HTTPException(status_code=404, detail="Patient not found")
+
+    updated_data = {} 
+
+    for key, value in data.items():
+        if key == patient_id: continue 
+        updated_data[key] = value
+
+    save_data(updated_data)
+
+    return JSONResponse(status_code=200, content="Patient delted succesfully")
